@@ -73,21 +73,20 @@ def my_playlist_tracks(sp, max_per=200):
             break
         off += 50
     for pl in pls:
-        # solo las tuyas (no las que seguís de otros)
-        if pl["owner"]["id"] != me:
+        # solo las tuyas (no las que seguís de otros), y no las que genera este
+        # script: si no, se realimentan y la "biblioteca" se llena de sí misma.
+        if pl["owner"]["id"] != me or "Generada con Claude" in (pl.get("description") or ""):
             continue
         o = 0
         while o < max_per:
-            page = sp.playlist_items(
-                pl["id"], limit=100, offset=o,
-                fields="items.track.id,items.track.uri,items.track.name,"
-                       "items.track.is_local,items.track.artists",
-            )
+            # Spotify renombró `track` → `item` en los ítems de playlist (2026);
+            # sin pedir `fields` para no depender del nombre, y aceptamos ambos.
+            page = sp.playlist_items(pl["id"], limit=100, offset=o)
             items = page["items"]
             if not items:
                 break
             for it in items:
-                tm = _track_min(it.get("track"))
+                tm = _track_min(it.get("item") or it.get("track"))
                 if tm:
                     out.append(tm)
             o += 100
